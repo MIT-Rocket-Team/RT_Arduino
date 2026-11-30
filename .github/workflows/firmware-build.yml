@@ -64,6 +64,7 @@ jobs:
             Balius/tests/power_board/pwr/converters_off_test
             Balius/tests/power_board/pwr/hello_world
             Balius/tests/power_board/pwr/monitor_test
+            Balius/tests/antenna_pointer/cl86y
           )
 
           for sketch in "${sketches[@]}"; do
