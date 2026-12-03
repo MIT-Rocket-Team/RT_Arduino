@@ -117,6 +117,24 @@ class UM982 {
                                     _hdg.type == HEADING_L1_INT; }
     const UM982Heading& heading() { return _hdg; }
 
+    // ---- PPS (pulse-per-second) output ----
+    // The UM982 has a PPS pin that pulses in sync with GNSS time. It's how you
+    // line up your own clock (millis/micros) with GPS time to well under 1 us.
+    //
+    // setPPSFrequency(10) -> one pulse every 100 ms. The receiver takes a
+    // whole-millisecond PERIOD, so the rate is rounded to the nearest 1 ms.
+    // widthUs = how long the pin stays active; 0 picks half the period.
+    // risingEdge = true: the pulse is a high level and its rising edge marks
+    // the time. Returns false (and sends nothing) if the numbers are invalid.
+    bool setPPSFrequency(float hz, uint32_t widthUs = 0, bool risingEdge = true);
+    bool setPPSPeriod(uint32_t periodMs, uint32_t widthUs = 0, bool risingEdge = true);
+    void disablePPS();
+    uint32_t getPPSPeriodMs() { return _ppsPeriodMs; }   // 0 = disabled/unknown
+
+    // Send any raw Unicore command (no "\r\n" needed). Handy for testing
+    // things from the manual before you write a proper function for them.
+    void sendCommand(const char* cmd);
+
     // ---- Same altitude helpers as GPS.cpp ----
     void  zeroAlt();
     float getMaxAlt()      { return _maxAlt; }
@@ -144,6 +162,7 @@ class UM982 {
     float _heightOffset = 0;
 
     uint32_t _good = 0, _badCk = 0, _overflow = 0, _acks = 0;
+    uint32_t _ppsPeriodMs = 0;
 
     void _processLine();
     bool _checkNmea();
@@ -152,5 +171,4 @@ class UM982 {
     void _parseGGA(char** f, uint8_t n);
     void _parseRMC(char** f, uint8_t n);
     void _parseUniHeading(char** f, uint8_t n);
-    void _sendCommand(const char* cmd);
 };

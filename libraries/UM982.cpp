@@ -2,6 +2,7 @@
 #include "UM982.h"
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 
 /*
     Receiver setup commands (Unicore ASCII command set).
@@ -26,15 +27,52 @@ void UM982::begin(uint32_t baud) {
     // that command is lost you're talking at the wrong speed with no way to know.
     _ser->begin(baud);
     for (uint8_t i = 0; i < sizeof(UM982_SETUP) / sizeof(UM982_SETUP[0]); i++) {
-        _sendCommand(UM982_SETUP[i]);
+        sendCommand(UM982_SETUP[i]);
     }
     // Acks arrive later through update(); check getCommandAcks() == 4.
     // Add "SAVECONFIG" once you're happy so the settings survive power cycles.
 }
 
-void UM982::_sendCommand(const char* cmd) {
+void UM982::sendCommand(const char* cmd) {
     _ser->print(cmd);
     _ser->print("\r\n");
+}
+
+// ---------------------------------------------------------------------------
+// PPS configuration
+//
+// Unicore syntax (check the CONFIG PPS section of the Reference Commands
+// Manual for your firmware):
+//   CONFIG PPS ENABLE GPS POSITIVE <width us> <period ms> <rf delay ns> <user delay ns>
+// GPS      = which time system the pulse is aligned to
+// POSITIVE = active-high pulse (NEGATIVE = active-low)
+// The two delays let you compensate for antenna cable length; 0 is fine here.
+// Not every period is allowed (receivers usually want it to divide evenly
+// into 1 s or be whole seconds), so watch getCommandAcks() after calling.
+// ---------------------------------------------------------------------------
+bool UM982::setPPSPeriod(uint32_t periodMs, uint32_t widthUs, bool risingEdge) {
+    if (periodMs == 0 || periodMs > 60000) return false;   // 1 ms .. 60 s
+    if (widthUs == 0) widthUs = periodMs * 500;      // 50% duty cycle
+    if (widthUs >= periodMs * 1000UL) return false;  // pulse can't outlast the period
+
+    char cmd[80];
+    snprintf(cmd, sizeof(cmd), "CONFIG PPS ENABLE GPS %s %lu %lu 0 0",
+             risingEdge ? "POSITIVE" : "NEGATIVE",
+             (unsigned long)widthUs, (unsigned long)periodMs);
+    sendCommand(cmd);
+    _ppsPeriodMs = periodMs;
+    return true;
+}
+
+bool UM982::setPPSFrequency(float hz, uint32_t widthUs, bool risingEdge) {
+    if (!(hz > 0) || hz > 1000) return false;        // also rejects NaN
+    uint32_t periodMs = (uint32_t)(1000.0f / hz + 0.5f);
+    return setPPSPeriod(periodMs, widthUs, risingEdge);
+}
+
+void UM982::disablePPS() {
+    sendCommand("CONFIG PPS DISABLE");
+    _ppsPeriodMs = 0;
 }
 
 void UM982::update() {
