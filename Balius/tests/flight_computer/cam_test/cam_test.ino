@@ -85,6 +85,29 @@ void setup() {
   debugSer.println("RunCam analog camera test starting");
 
   cam0.begin();
+
+  // 1) Ask which character sets the camera has (READ_SETTING_DETAIL on setting 0)
+  const uint8_t readCharset[] = {0xCC, 0x11, 0x00, 0x00, 0x90};
+  while (CAM0_SER.available()) CAM0_SER.read();
+  CAM0_SER.write(readCharset, sizeof(readCharset));
+  delay(300);
+  debugSer.print("charset detail:");
+  while (CAM0_SER.available()) {
+    uint8_t b = CAM0_SER.read();
+    debugSer.print(' '); debugSer.print(b, HEX);
+    if (b >= 0x20 && b < 0x7F) { debugSer.print('('); debugSer.print((char) b); debugSer.print(')'); }
+  }
+  debugSer.println();
+
+  // 2) Switch to charset 0 (the Betaflight font, per Betaflight's RunCam code)
+  const uint8_t setCharset0[] = {0xCC, 0x13, 0x00, 0x00, 0x43};
+  while (CAM0_SER.available()) CAM0_SER.read();
+  CAM0_SER.write(setCharset0, sizeof(setCharset0));
+  delay(300);
+  debugSer.print("set charset reply:");
+  while (CAM0_SER.available()) { debugSer.print(' '); debugSer.print(CAM0_SER.read(), HEX); }
+  debugSer.println();
+
   delay(2000);   // give the camera time to boot
 
   checkCamera();
@@ -97,19 +120,19 @@ void setup() {
 }
 
 void loop() {
-  // Update the timer and spinner at 5 Hz
-  if (millis() - lastFrame >= 200) {
-    lastFrame = millis();
+  // // Update the timer and spinner at 5 Hz
+  // if (millis() - lastFrame >= 200) {
+  //   lastFrame = millis();
 
-    // Fixed-width timer so each write fully overwrites the last one
-    char line[16];
-    uint32_t t = millis() - bootTime;
-    snprintf(line, sizeof(line), "T+%04lu.%lu", (unsigned long) (t / 1000), (unsigned long) ((t / 100) % 10));
-    cam0.writeString(line, strlen(line), 1, 2);
+  //   // Fixed-width timer so each write fully overwrites the last one
+  //   char line[16];
+  //   uint32_t t = millis() - bootTime;
+  //   snprintf(line, sizeof(line), "T+%04lu.%lu", (unsigned long) (t / 1000), (unsigned long) ((t / 100) % 10));
+  //   cam0.writeString(line, strlen(line), 1, 2);
 
-    // Single-character spinner tests writeChar
-    const char spinner[] = "|/-\\";
-    cam0.writeChar(spinner[spinnerIndex], 1, 3);
-    spinnerIndex = (spinnerIndex + 1) % 4;
-  }
+  //   // Single-character spinner tests writeChar
+  //   const char spinner[] = "|/-\\";
+  //   cam0.writeChar(spinner[spinnerIndex], 1, 3);
+  //   spinnerIndex = (spinnerIndex + 1) % 4;
+  // }
 }

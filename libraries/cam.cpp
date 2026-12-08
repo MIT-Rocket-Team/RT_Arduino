@@ -54,12 +54,14 @@ void cam::writeString(char* data, uint8_t len, uint8_t x, uint8_t y) {
         len = 60;       // protocol max string length
     }
 
-    buf[0] = len;
+    // Length byte counts every byte after it (x, y and the string), so it is len + 2.
+    // The RunCam spec calls it "string length", but Betaflight's working implementation sends len + 2.
+    buf[0] = len + 2;
     buf[1] = x;
     buf[2] = y;
     memcpy(buf + 3, data, len);
 
-    // Frame is CC 22 len x y <string> crc. No null terminator.
+    // Frame is CC 22 <len+2> x y <string> crc. No null terminator.
     _sendFrame(COMMAND_DISP_WRITE_HORT_STRING, buf, len + 3);
 }
 
