@@ -48,15 +48,19 @@ void cam::getInfo() {
 }
 
 void cam::writeString(char* data, uint8_t len, uint8_t x, uint8_t y) {
-    uint8_t buf[63];
+    uint8_t buf[63];    // length + x + y + up to 60 chars
+
+    if (len > 60) {
+        len = 60;       // protocol max string length
+    }
 
     buf[0] = len;
     buf[1] = x;
     buf[2] = y;
     memcpy(buf + 3, data, len);
-    buf[len + 3] = 0;
 
-    _sendFrame(COMMAND_DISP_WRITE_HORT_STRING, buf, len + 4);
+    // Frame is CC 22 len x y <string> crc. No null terminator.
+    _sendFrame(COMMAND_DISP_WRITE_HORT_STRING, buf, len + 3);
 }
 
 
