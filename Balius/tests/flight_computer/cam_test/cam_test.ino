@@ -100,7 +100,7 @@ void setup() {
   debugSer.println();
 
   // 2) Switch to charset 0 (the Betaflight font, per Betaflight's RunCam code)
-  const uint8_t setCharset0[] = {0xCC, 0x13, 0x00, 0x00, 0x43};
+  const uint8_t setCharset0[] = {0xCC, 0x13, 0x00, 0x01, 0x96};
   while (CAM0_SER.available()) CAM0_SER.read();
   CAM0_SER.write(setCharset0, sizeof(setCharset0));
   delay(300);
